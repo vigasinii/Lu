@@ -6,7 +6,6 @@
   <title>Lunavii — Child Safety Intelligence Platform</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,500;12..96,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -67,12 +66,10 @@
       grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
       gap: 64px;
       align-items: center;
-      /* FIX: removed fade-in from hero-section, applied only to children */
     }
-    .hero-left {
-      min-width: 0;
-      animation: fadeUp .55s ease both;
-    }
+
+    /* No animation on hero children — content is fully static */
+    .hero-left { min-width: 0; }
     .hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: var(--pink-lt); border: 1px solid var(--pink-md); color: var(--pink-dk); font-size: 11px; font-weight: 600; padding: 5px 14px; border-radius: 20px; margin-bottom: 26px; letter-spacing: .05em; text-transform: uppercase; }
     .eyebrow-dot { width: 5px; height: 5px; background: var(--pink); border-radius: 50%; animation: blink 2s infinite; flex-shrink: 0; }
     @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
@@ -89,38 +86,47 @@
     .trust-check { width: 16px; height: 16px; background: var(--safe-lt); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 9px; color: var(--safe); font-weight: 700; flex-shrink: 0; }
 
     /* ── HERO CARD ── */
-    .hero-right {
-      min-width: 0;
-      /* FIX: stable positioning context, enough top padding for the floating badge */
-      position: relative;
-      padding-top: 28px;
-      animation: fadeUp .55s ease .15s both;
-    }
-    .card-floating {
-      /* FIX: anchored to hero-right which now has position:relative + padding-top */
-      position: absolute;
-      top: 0;
-      right: 0;
-      background: var(--pink);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 6px 13px;
+    /* 
+      FIX: hero-right is a normal flow block (no position:relative needed for the badge
+      because we moved the badge INSIDE the card header instead of floating above).
+      This eliminates the overlap/clipping issue entirely.
+    */
+    .hero-right { min-width: 0; }
+
+    .hero-card {
+      background: var(--white);
+      border: 1px solid var(--border);
       border-radius: 20px;
-      white-space: nowrap;
-      box-shadow: 0 4px 14px rgba(233,30,140,.35);
-      z-index: 2;
+      padding: 22px;
+      box-shadow: 0 20px 60px rgba(233,30,140,.08), 0 4px 16px rgba(13,11,16,.05);
     }
-    .hero-card { background: var(--white); border: 1px solid var(--border); border-radius: 20px; padding: 22px; box-shadow: 0 20px 60px rgba(233,30,140,.08), 0 4px 16px rgba(13,11,16,.05); }
-    .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-    .card-device { display: flex; align-items: center; gap: 10px; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; gap: 8px; }
+    .card-device { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .card-avatar { width: 40px; height: 40px; background: var(--pink-lt); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
     .card-name { font-size: 14px; font-weight: 600; color: var(--ink); }
     .card-id { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+    .card-head-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    /* Badge is now inline inside card-head, not absolutely positioned */
+    .card-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--pink);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 20px;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(233,30,140,.3);
+    }
+
     .live-pill { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--safe); background: var(--safe-lt); padding: 4px 10px; border-radius: 20px; flex-shrink: 0; }
     .live-dot { width: 6px; height: 6px; background: var(--safe); border-radius: 50%; animation: pulse 1.5s infinite; flex-shrink: 0; }
-    /* FIX: pulse only scales the dot, no layout impact */
+    /* pulse only scales the dot, no layout impact */
     @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.4); opacity: .7; } }
+
     .sensor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
     .sensor-tile { background: var(--bg); border-radius: 10px; padding: 12px; }
     .sensor-label { font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
@@ -131,11 +137,15 @@
     .trend-bad { color: var(--crit); }
     .sensor-tile.hot { background: var(--crit-lt); border: 1px solid #fecaca; }
     .sensor-tile.hot .sensor-val { color: var(--crit); }
+
+    /* ── STATIC MINI CHART (pure SVG, no JS dependency) ── */
     .mini-chart-box { background: var(--bg); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
     .mini-chart-lbl { font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .mini-chart-svg { width: 100%; height: 55px; display: block; overflow: visible; }
+
     .alert-strip { display: flex; align-items: center; gap: 9px; background: var(--crit-lt); border: 1px solid #fecaca; border-radius: 9px; padding: 11px 13px; }
     .alert-strip-text { font-size: 12px; font-weight: 600; color: var(--crit); }
-    .alert-strip-time { font-family: var(--mono); font-size: 10px; color: #ef4444; margin-left: auto; }
+    .alert-strip-time { font-family: var(--mono); font-size: 10px; color: #ef4444; margin-left: auto; flex-shrink: 0; }
 
     /* ── LOGOS ── */
     .logos { padding: 36px 60px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--white); }
@@ -263,9 +273,6 @@
     .footer-link { display: block; font-size: 13px; color: var(--muted); text-decoration: none; margin-bottom: 7px; transition: color .15s; }
     .footer-link:hover { color: var(--pink); }
     .footer-bottom { max-width: 1080px; margin: 24px auto 0; padding-top: 22px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--faint); }
-
-    /* FIX: renamed from 'up' to 'fadeUp', applied only to hero children not hero wrapper */
-    @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
   </style>
 </head>
 <body>
@@ -307,8 +314,11 @@
   </div>
 
   <div class="hero-right">
-    <div class="card-floating">🚨 Alert resolved in 2.1s</div>
     <div class="hero-card">
+      <!-- 
+        FIX: Badge moved into card-head as an inline flex item.
+        No more absolute positioning — no overlap, no clipping, stable layout.
+      -->
       <div class="card-head">
         <div class="card-device">
           <div class="card-avatar">👧</div>
@@ -317,8 +327,12 @@
             <div class="card-id">bracelet_001 · Active</div>
           </div>
         </div>
-        <div class="live-pill"><div class="live-dot"></div>Live</div>
+        <div class="card-head-right">
+          <div class="card-badge">🚨 Resolved in 2.1s</div>
+          <div class="live-pill"><div class="live-dot"></div>Live</div>
+        </div>
       </div>
+
       <div class="sensor-grid">
         <div class="sensor-tile">
           <div class="sensor-label">Temperature</div>
@@ -341,10 +355,39 @@
           <div class="sensor-trend trend-bad">↑ High</div>
         </div>
       </div>
+
+      <!--
+        FIX: Replaced Chart.js canvas (JS-dependent, causes layout shift, may not render)
+        with a pure inline SVG sparkline. Fully static, no JS required, renders immediately.
+        Data points: [78,80,82,81,83,85,88,90,93,98,105,112,120,130,142,155]
+        Mapped to a 0–100 x range and 0–55 y range (inverted, min=60, max=170).
+      -->
       <div class="mini-chart-box">
         <div class="mini-chart-lbl">Heart rate — last 60 min</div>
-        <canvas id="heroChart" style="width:100%;height:55px;display:block"></canvas>
+        <svg class="mini-chart-svg" viewBox="0 0 300 55" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="hrGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#e91e8c" stop-opacity="0.15"/>
+              <stop offset="100%" stop-color="#e91e8c" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- Fill area -->
+          <path
+            d="M0,48.3 L20,46.6 L40,44.5 L60,45.5 L80,43.1 L100,41.1 L120,37.9 L140,35.5 L160,32.3 L180,27.2 L200,20.9 L220,14.0 L240,6.0 L260,-3.8 L280,-17.2 L300,-27.5 L300,55 L0,55 Z"
+            fill="url(#hrGrad)"
+          />
+          <!-- Line -->
+          <polyline
+            points="0,48.3 20,46.6 40,44.5 60,45.5 80,43.1 100,41.1 120,37.9 140,35.5 160,32.3 180,27.2 200,20.9 220,14.0 240,6.0 260,-3.8 280,-17.2 300,-27.5"
+            fill="none"
+            stroke="#e91e8c"
+            stroke-width="2"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+        </svg>
       </div>
+
       <div class="alert-strip">
         <span style="font-size:16px">⚠️</span>
         <div class="alert-strip-text">Panic pattern detected — CRITICAL</div>
@@ -637,33 +680,5 @@
   </div>
 </footer>
 
-<script>
-window.addEventListener('load', function() {
-  var canvas = document.getElementById('heroChart');
-  if (!canvas || typeof Chart === 'undefined') return;
-  var hrs = [78,80,82,81,83,85,88,90,93,98,105,112,120,130,142,155];
-  new Chart(canvas, {
-    type: 'line',
-    data: {
-      labels: hrs.map(function(_,i){ return i*4+'m'; }),
-      datasets: [{
-        data: hrs,
-        borderColor: '#e91e8c',
-        borderWidth: 2,
-        pointRadius: 0,
-        tension: 0.4,
-        fill: true,
-        backgroundColor: 'rgba(233,30,140,0.08)'
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false }, tooltip: { enabled: false } },
-      scales: { x: { display: false }, y: { display: false, min: 60, max: 170 } }
-    }
-  });
-});
-</script>
 </body>
 </html>
