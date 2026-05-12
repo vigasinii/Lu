@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lunavii — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,500;12..96,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --pink:#e91e8c;--pink-lt:#fdf0f7;--pink-md:#fad5ec;--pink-dk:#9d1260;--rose:#ff4db2;
+      --ink:#0d0b10;--ink2:#2a2535;--muted:#6e6882;--faint:#c5bfd4;
+      --border:#eae7f2;--bg:#faf9fc;--white:#fff;
+      --safe:#059669;--safe-lt:#ecfdf5;--warn:#d97706;--warn-lt:#fffbeb;
+      --crit:#dc2626;--crit-lt:#fef2f2;
+      --font:'Bricolage Grotesque',sans-serif;--display:'Cormorant Garamond',serif;--mono:'JetBrains Mono',monospace;
+      --sb:220px;
+    }
+    html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+    body{display:flex;flex-direction:column;min-height:100vh}
+
+    /* TOPBAR */
+    .topnav{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:56px;background:var(--white);border-bottom:1px solid var(--border);flex-shrink:0;position:sticky;top:0;z-index:50}
+    .topnav-brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+    .brand-mark{width:30px;height:30px;background:var(--pink);border-radius:8px;position:relative;flex-shrink:0}
+    .brand-mark::after{content:'';position:absolute;width:14px;height:14px;border:2px solid rgba(255,255,255,.9);border-radius:50%;top:50%;left:50%;transform:translate(-50%,-50%)}
+    .brand-mark::before{content:'';position:absolute;width:5px;height:5px;background:#fff;border-radius:50%;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1}
+    .brand-name{font-family:var(--display);font-size:19px;font-style:italic;color:var(--ink)}
+    .topnav-right{display:flex;align-items:center;gap:10px}
+    .alert-badge{display:flex;align-items:center;gap:6px;background:var(--crit-lt);border:1px solid #fecaca;color:var(--crit);font-size:11px;font-weight:600;padding:5px 11px;border-radius:20px}
+    .alert-badge-dot{width:5px;height:5px;background:var(--crit);border-radius:50%;animation:pulse 1.5s infinite}
+    @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.4);opacity:.7}}
+    .topnav-link{font-size:13px;color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:7px;transition:color .15s}
+    .topnav-link:hover{color:var(--pink)}
+    .seed-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;background:var(--pink-lt);border:1px solid var(--pink-md);border-radius:8px;color:var(--pink-dk);font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;transition:background .15s}
+    .seed-btn:hover{background:var(--pink-md)}
+    .refresh-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;background:var(--pink);border:none;border-radius:8px;color:#fff;font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;transition:opacity .15s}
+    .refresh-btn:hover{opacity:.88}
+
+    /* LAYOUT */
+    .app-body{display:flex;flex:1;overflow:hidden}
+    .sidebar{width:var(--sb);flex-shrink:0;background:var(--white);border-right:1px solid var(--border);padding:20px 12px;overflow-y:auto;display:flex;flex-direction:column}
+    .sb-section{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:0 8px;margin:16px 0 6px}
+    .sb-section:first-child{margin-top:0}
+    .sb-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;border:none;background:transparent;color:var(--muted);font-family:var(--font);font-size:13px;cursor:pointer;text-align:left;width:100%;transition:background .15s,color .15s}
+    .sb-item:hover{background:var(--pink-lt);color:var(--ink)}
+    .sb-item.active{background:var(--pink-lt);color:var(--pink-dk);font-weight:500}
+    .sb-count{margin-left:auto;font-size:10px;font-weight:600;background:var(--crit-lt);color:var(--crit);border-radius:8px;padding:1px 7px}
+    .sb-item.active .sb-count{background:rgba(233,30,140,.12);color:var(--pink-dk)}
+    .sb-footer{margin-top:auto;padding-top:16px;border-top:1px solid var(--border)}
+
+    /* MAIN */
+    .main{flex:1;overflow-y:auto;padding:24px 28px;background:var(--bg)}
+    .view{display:none}.view.active{display:block}
+    .view-title{font-family:var(--display);font-size:26px;font-style:italic;font-weight:400;color:var(--ink);margin-bottom:20px}
+
+    /* METRICS */
+    .metrics-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+    .metric{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:16px}
+    .metric-label{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+    .metric-val{font-family:var(--display);font-size:34px;font-weight:400;font-style:italic;color:var(--ink);line-height:1;margin-bottom:5px}
+    .metric-val span{color:var(--pink)}
+    .metric-sub{font-size:11px;color:var(--muted)}
+    .metric-sub.good{color:var(--safe)}
+    .metric-sub.bad{color:var(--crit)}
+
+    /* SEED BANNER */
+    .seed-banner{background:var(--pink-lt);border:1px solid var(--pink-md);border-radius:12px;padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .seed-banner-text{font-size:13px;color:var(--pink-dk)}
+    .seed-banner.hidden{display:none}
+
+    /* PANELS */
+    .content-grid{display:grid;grid-template-columns:1fr 340px;gap:14px}
+    .panel{background:var(--white);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+    .panel-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border)}
+    .panel-title{font-size:14px;font-weight:600;color:var(--ink)}
+    .panel-action{font-size:12px;color:var(--pink);cursor:pointer;background:none;border:none;font-family:var(--font)}
+    .panel-body{padding:14px 18px}
+    .panel-body.no-pad{padding:0}
+
+    /* TABLE */
+    table{width:100%;border-collapse:collapse}
+    th{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 12px 10px;text-align:left;border-bottom:1px solid var(--border)}
+    td{padding:11px 12px;border-bottom:1px solid var(--border);font-size:13px;color:var(--ink2)}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:var(--bg)}
+    .td-device{display:flex;align-items:center;gap:9px}
+    .td-avatar{width:30px;height:30px;background:var(--pink-lt);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+    .td-name{font-weight:600;color:var(--ink);font-size:13px}
+    .td-id{font-family:var(--mono);font-size:10px;color:var(--muted)}
+    .td-mono{font-family:var(--mono);font-size:12px}
+    .status-pill{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:3px 9px;border-radius:20px}
+    .status-pill.safe{background:var(--safe-lt);color:var(--safe)}
+    .status-pill.alert{background:var(--crit-lt);color:var(--crit)}
+    .status-pill.warn{background:var(--warn-lt);color:var(--warn)}
+    .status-dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+
+    /* ALERT FEED */
+    .alert-feed{display:flex;flex-direction:column;gap:8px}
+    .alert-item{display:flex;align-items:flex-start;gap:9px;padding:11px;border-radius:9px;border:1px solid transparent}
+    .alert-item.crit{background:var(--crit-lt);border-color:#fecaca}
+    .alert-item.warn{background:var(--warn-lt);border-color:#fde68a}
+    .alert-item.info{background:var(--pink-lt);border-color:var(--pink-md)}
+    .alert-icon{font-size:15px;flex-shrink:0;margin-top:1px}
+    .alert-content{flex:1;min-width:0}
+    .alert-title{font-size:12px;font-weight:600;color:var(--ink);margin-bottom:2px}
+    .alert-desc{font-size:11px;color:var(--muted);line-height:1.5}
+    .alert-time{font-family:var(--mono);font-size:10px;color:var(--faint);flex-shrink:0}
+    .alert-resolve{font-size:10px;color:var(--pink);background:none;border:none;cursor:pointer;font-family:var(--font);padding:2px 0;display:block;margin-top:4px}
+
+    /* CHART WRAP */
+    .chart-wrap{height:180px;position:relative;margin-top:10px}
+    .chart-wrap-sm{height:140px;position:relative}
+
+    /* INGEST FORM */
+    .ingest-form{display:flex;flex-direction:column;gap:14px}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .field{display:flex;flex-direction:column;gap:5px}
+    label{font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+    input,select{background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--ink);font-family:var(--font);font-size:13px;padding:8px 11px;outline:none;transition:border-color .15s;width:100%}
+    input:focus,select:focus{border-color:var(--pink)}
+    input::placeholder{color:var(--faint)}
+    .form-submit{padding:10px;background:var(--pink);border:none;border-radius:8px;color:#fff;font-family:var(--font);font-size:14px;font-weight:600;cursor:pointer;transition:opacity .15s}
+    .form-submit:hover{opacity:.88}
+    .ingest-result{font-size:12px;padding:10px;border-radius:8px;margin-top:4px}
+    .ingest-result.ok{background:var(--safe-lt);color:var(--safe)}
+    .ingest-result.err{background:var(--crit-lt);color:var(--crit)}
+    .ingest-result.anomaly{background:var(--crit-lt);color:var(--crit);font-weight:600}
+
+    /* TOAST */
+    .toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:#fff;font-size:13px;padding:11px 18px;border-radius:9px;z-index:200;animation:slideup .2s ease;max-width:280px;box-shadow:0 4px 16px rgba(13,11,16,.15)}
+    .toast.hidden{display:none}
+    .toast.ok{background:var(--safe)}
+    .toast.err{background:var(--crit)}
+    @keyframes slideup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+    /* EMPTY */
+    .empty-state{text-align:center;color:var(--muted);padding:40px 20px;font-size:13px}
+
+    /* MINI STATS ROW */
+    .mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+    .mini-stat{background:var(--bg);border-radius:9px;padding:12px;text-align:center}
+    .mini-stat-val{font-family:var(--display);font-size:24px;font-weight:400;font-style:italic;color:var(--ink)}
+    .mini-stat-val span{color:var(--pink)}
+    .mini-stat-lbl{font-size:10px;color:var(--muted);margin-top:2px}
+  </style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<div class="topnav">
+  <a class="topnav-brand" href="/">
+    <div class="brand-mark"></div>
+    <span class="brand-name">Lunavii</span>
+  </a>
+  <div class="topnav-right">
+    <div class="alert-badge" id="top-alert-badge" style="display:none">
+      <div class="alert-badge-dot"></div>
+      <span id="top-alert-count">0</span> Active Alerts
+    </div>
+    <a class="topnav-link" href="/">← Back to site</a>
+    <button class="seed-btn" id="seed-btn" onclick="seedData()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+      Seed CSV Data
+    </button>
+    <button class="refresh-btn" onclick="loadAll()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      Refresh
+    </button>
+  </div>
+</div>
+
+<!-- BODY -->
+<div class="app-body">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <p class="sb-section">Monitor</p>
+    <button class="sb-item active" onclick="switchView('overview',this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Overview
+      <span class="sb-count" id="sb-alert-count" style="display:none">0</span>
+    </button>
+    <button class="sb-item" onclick="switchView('alerts',this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      Alerts
+    </button>
+    <button class="sb-item" onclick="switchView('readings',this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      Sensor Readings
+    </button>
+    <button class="sb-item" onclick="switchView('devices',this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+      Devices
+    </button>
+    <p class="sb-section">Tools</p>
+    <button class="sb-item" onclick="switchView('ingest',this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Ingest Reading
+    </button>
+    <div class="sb-footer">
+      <button class="sb-item" style="color:var(--muted)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06-.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- OVERVIEW -->
+    <div class="view active" id="view-overview">
+      <div class="view-title">Overview</div>
+
+      <div class="seed-banner" id="seed-banner">
+        <div class="seed-banner-text">⚡ No data yet — click <strong>Seed CSV Data</strong> to load your sensor_data_full.csv into the database.</div>
+        <button class="seed-btn" onclick="seedData()">Seed Now</button>
+      </div>
+
+      <div class="metrics-row">
+        <div class="metric"><div class="metric-label">Active Devices</div><div class="metric-val" id="m-devices">—</div><div class="metric-sub" id="m-devices-sub">Loading…</div></div>
+        <div class="metric"><div class="metric-label">Total Readings</div><div class="metric-val" id="m-total">—</div><div class="metric-sub" id="m-total-sub">Loading…</div></div>
+        <div class="metric"><div class="metric-label">Anomalies</div><div class="metric-val" id="m-anomalies">—</div><div class="metric-sub bad" id="m-anomalies-sub">Loading…</div></div>
+        <div class="metric"><div class="metric-label">Open Alerts</div><div class="metric-val" id="m-alerts">—</div><div class="metric-sub bad" id="m-alerts-sub">Loading…</div></div>
+      </div>
+
+      <div class="content-grid">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">Temperature trend</div>
+              <span style="font-size:11px;color:var(--muted)">Last 60 readings</span>
+            </div>
+            <div class="panel-body">
+              <div class="chart-wrap"><canvas id="tempChart"></canvas></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">Latest sensor readings</div>
+              <button class="panel-action" onclick="switchView('readings',document.querySelector('.sb-item:nth-child(4)'))">View all</button>
+            </div>
+            <div class="panel-body no-pad">
+              <table>
+                <thead><tr><th>Device</th><th>Temp</th><th>HR</th><th>Motion</th><th>Accel</th><th>Status</th><th>Time</th></tr></thead>
+                <tbody id="overview-table-body"><tr><td colspan="7"><div class="empty-state">Loading…</div></td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">Active alerts</div>
+              <button class="panel-action" onclick="switchView('alerts',document.querySelector('.sb-item:nth-child(2)'))">View all</button>
+            </div>
+            <div class="panel-body">
+              <div class="alert-feed" id="overview-alerts"><div class="empty-state">Loading…</div></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title">Anomaly breakdown</div></div>
+            <div class="panel-body">
+              <div class="chart-wrap-sm"><canvas id="anomalyChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALERTS VIEW -->
+    <div class="view" id="view-alerts">
+      <div class="view-title">Alerts</div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">All alerts</div>
+          <div style="display:flex;gap:8px">
+            <select id="alert-filter" onchange="loadAlerts()" style="font-size:12px;padding:5px 9px">
+              <option value="">All</option>
+              <option value="0">Unresolved</option>
+              <option value="1">Resolved</option>
+            </select>
+            <button class="panel-action" onclick="resolveAll()">Resolve all</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="alert-feed" id="alerts-feed"><div class="empty-state">Loading alerts…</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- READINGS VIEW -->
+    <div class="view" id="view-readings">
+      <div class="view-title">Sensor Readings</div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">All readings</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="readings-filter" onchange="loadReadings()" style="font-size:12px;padding:5px 9px">
+              <option value="">All readings</option>
+              <option value="1">Anomalies only</option>
+            </select>
+            <select id="readings-limit" onchange="loadReadings()" style="font-size:12px;padding:5px 9px">
+              <option value="50">50 rows</option>
+              <option value="100">100 rows</option>
+              <option value="200">200 rows</option>
+            </select>
+          </div>
+        </div>
+        <div class="panel-body no-pad">
+          <table>
+            <thead><tr><th>Device</th><th>Timestamp</th><th>Temp</th><th>HR</th><th>Motion</th><th>Accel</th><th>Water</th><th>On</th><th>Anomaly</th></tr></thead>
+            <tbody id="readings-tbody"><tr><td colspan="9"><div class="empty-state">Loading…</div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEVICES VIEW -->
+    <div class="view" id="view-devices">
+      <div class="view-title">Devices</div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Registered devices</div>
+        </div>
+        <div class="panel-body no-pad">
+          <table>
+            <thead><tr><th>Device ID</th><th>Name / Owner</th><th>Last Temp</th><th>Last HR</th><th>Last Seen</th><th>Readings</th><th>Alerts</th></tr></thead>
+            <tbody id="devices-tbody"><tr><td colspan="7"><div class="empty-state">Loading…</div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- INGEST VIEW -->
+    <div class="view" id="view-ingest">
+      <div class="view-title">Ingest Live Reading</div>
+      <div style="max-width:600px">
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">Submit sensor reading</div></div>
+          <div class="panel-body">
+            <div class="ingest-form">
+              <div class="field">
+                <label>Device ID</label>
+                <input type="text" id="i-device" value="bracelet_001" placeholder="bracelet_001"/>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label>Temperature (°C)</label>
+                  <input type="number" id="i-temp" value="36.8" step="0.1"/>
+                </div>
+                <div class="field">
+                  <label>Heart Rate (bpm)</label>
+                  <input type="number" id="i-hr" value="85"/>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label>Motion Steps/min</label>
+                  <input type="number" id="i-motion" value="50"/>
+                </div>
+                <div class="field">
+                  <label>Acceleration (g)</label>
+                  <input type="number" id="i-accel" value="1.2" step="0.1"/>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label>Water Detected</label>
+                  <select id="i-water">
+                    <option value="false">No</option>
+                    <option value="true">Yes</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Bracelet On</label>
+                  <select id="i-bracelet">
+                    <option value="true">Yes</option>
+                    <option value="false">No</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="background:var(--bg);border-radius:10px;padding:14px;margin-top:4px">
+                <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:10px;letter-spacing:.05em;text-transform:uppercase">Quick scenarios</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button onclick="setScenario('normal')" style="padding:5px 11px;background:var(--white);border:1px solid var(--border);border-radius:7px;font-size:12px;cursor:pointer;font-family:var(--font)">✓ Normal</button>
+                  <button onclick="setScenario('fever')" style="padding:5px 11px;background:var(--warn-lt);border:1px solid #fde68a;border-radius:7px;font-size:12px;cursor:pointer;font-family:var(--font);color:var(--warn)">🌡️ Fever</button>
+                  <button onclick="setScenario('panic')" style="padding:5px 11px;background:var(--crit-lt);border:1px solid #fecaca;border-radius:7px;font-size:12px;cursor:pointer;font-family:var(--font);color:var(--crit)">😰 Panic</button>
+                  <button onclick="setScenario('water')" style="padding:5px 11px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:7px;font-size:12px;cursor:pointer;font-family:var(--font);color:#1d4ed8">💧 Drowning</button>
+                  <button onclick="setScenario('removal')" style="padding:5px 11px;background:var(--crit-lt);border:1px solid #fecaca;border-radius:7px;font-size:12px;cursor:pointer;font-family:var(--font);color:var(--crit)">🔒 Forced Removal</button>
+                </div>
+              </div>
+
+              <button class="form-submit" onclick="submitReading()">Submit Reading →</button>
+              <div class="ingest-result hidden" id="ingest-result"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end main -->
+</div><!-- end app-body -->
+
+<div class="toast hidden" id="toast"></div>
+
+<script>
+const ANOMALY_META = {
+  fever:           { icon:'🌡️', cls:'warn', label:'Fever' },
+  forced_removal:  { icon:'🔒', cls:'crit', label:'Forced Removal' },
+  panic:           { icon:'😰', cls:'crit', label:'Panic Pattern' },
+  water_immersion: { icon:'💧', cls:'crit', label:'Water Immersion' },
+  unconsciousness: { icon:'😴', cls:'crit', label:'Unconsciousness' },
+  external_heat:   { icon:'🔥', cls:'warn', label:'External Heat' },
+  tampering:       { icon:'🔧', cls:'warn', label:'Tampering' },
+  normal_removal:  { icon:'👋', cls:'info', label:'Normal Removal' },
+};
+
+let tempChartInst = null, anomalyChartInst = null;
+
+// ── View switching ─────────────────────────────────────────
+function switchView(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.sb-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'alerts')   loadAlerts();
+  if (name === 'readings') loadReadings();
+  if (name === 'devices')  loadDevices();
+}
+
+// ── Load all ───────────────────────────────────────────────
+function loadAll() {
+  loadStats();
+  loadOverviewReadings();
+  loadOverviewAlerts();
+}
+
+document.addEventListener('DOMContentLoaded', loadAll);
+
+// ── Stats ──────────────────────────────────────────────────
+async function loadStats() {
+  try {
+    const r = await fetch('/api/stats');
+    const s = await r.json();
+
+    const noData = s.total === 0;
+    document.getElementById('seed-banner').classList.toggle('hidden', !noData);
+
+    document.getElementById('m-devices').innerHTML = `<span>${s.devices}</span>`;
+    document.getElementById('m-devices-sub').textContent = `${s.devices} bracelet${s.devices !== 1 ? 's' : ''} registered`;
+    document.getElementById('m-total').innerHTML = `<span>${s.total.toLocaleString()}</span>`;
+    document.getElementById('m-total-sub').textContent = `sensor readings stored`;
+    document.getElementById('m-anomalies').innerHTML = `<span>${s.anomalies}</span>`;
+    document.getElementById('m-anomalies-sub').textContent = `${s.total > 0 ? ((s.anomalies/s.total)*100).toFixed(1) : 0}% anomaly rate`;
+    document.getElementById('m-alerts').innerHTML = `<span>${s.alerts}</span>`;
+    document.getElementById('m-alerts-sub').textContent = `${s.alerts} unresolved`;
+
+    // Update sidebar badge
+    const sbCount = document.getElementById('sb-alert-count');
+    const topBadge = document.getElementById('top-alert-badge');
+    if (s.alerts > 0) {
+      sbCount.textContent = s.alerts;
+      sbCount.style.display = '';
+      topBadge.style.display = '';
+      document.getElementById('top-alert-count').textContent = s.alerts;
+    } else {
+      sbCount.style.display = 'none';
+      topBadge.style.display = 'none';
+    }
+
+    // Anomaly chart
+    if (s.breakdown?.length) {
+      const labels = s.breakdown.map(b => b.anomaly_type.replace('_',' '));
+      const data   = s.breakdown.map(b => Number(b.count));
+      const colors = ['#e91e8c','#ef4444','#f59e0b','#6366f1','#06b6d4','#10b981','#8b5cf6'];
+      const ctx = document.getElementById('anomalyChart');
+      if (anomalyChartInst) anomalyChartInst.destroy();
+      anomalyChartInst = new Chart(ctx, {
+        type:'doughnut',
+        data:{labels,datasets:[{data,backgroundColor:colors,borderWidth:0,hoverOffset:4}]},
+        options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'right',labels:{boxWidth:10,font:{size:11},color:'#6e6882'}}}}
+      });
+    }
+  } catch(e) { console.error('stats', e); }
+}
+
+// ── Overview readings + chart ──────────────────────────────
+async function loadOverviewReadings() {
+  try {
+    const r = await fetch('/api/readings?limit=60');
+    const d = await r.json();
+    const rows = d.readings || [];
+
+    // Table - latest 10
+    const tbody = document.getElementById('overview-table-body');
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state">No readings yet. Seed CSV data to begin.</div></td></tr>';
+    } else {
+      tbody.innerHTML = rows.slice(0, 10).map(r => renderReadingRow(r, 7)).join('');
+    }
+
+    // Chart - chart data in ASC order
+    const chartRows = (d.chart || rows).slice().reverse().slice(-60);
+    const ctx = document.getElementById('tempChart');
+    if (tempChartInst) tempChartInst.destroy();
+    tempChartInst = new Chart(ctx, {
+      type:'line',
+      data:{
+        labels: chartRows.map(r => r.timestamp?.slice(11,16) || ''),
+        datasets:[
+          {label:'Temp °C',data:chartRows.map(r=>parseFloat(r.temperature)),borderColor:'#e91e8c',borderWidth:2,pointRadius:0,tension:0.4,fill:true,backgroundColor:'rgba(233,30,140,0.06)'},
+          {label:'HR ÷10',data:chartRows.map(r=>parseInt(r.heart_rate)/10),borderColor:'#6366f1',borderWidth:1.5,pointRadius:0,tension:0.4,fill:false,borderDash:[4,4]}
+        ]
+      },
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:true,labels:{boxWidth:10,font:{size:11},color:'#6e6882'}}},
+        scales:{x:{ticks:{font:{size:10},color:'#c5bfd4',maxTicksLimit:8},grid:{color:'#f0eef8'}},y:{ticks:{font:{size:10},color:'#c5bfd4'},grid:{color:'#f0eef8'}}}
+      }
+    });
+  } catch(e) { console.error('readings', e); }
+}
+
+function renderReadingRow(r, cols) {
+  const isAnomaly = r.anomaly_type && r.anomaly_type !== '';
+  const tempHigh  = parseFloat(r.temperature) > 38.5;
+  const hrHigh    = parseInt(r.heart_rate) > 140;
+  const hrLow     = parseInt(r.heart_rate) > 0 && parseInt(r.heart_rate) < 50;
+  const accelHigh = parseFloat(r.acceleration) > 4;
+  let statusCls = 'safe', statusTxt = '✓ Normal';
+  if (isAnomaly) { statusCls='alert'; statusTxt=`⚠ ${r.anomaly_type.replace(/_/g,' ')}`; }
+
+  if (cols === 7) return `
+    <tr>
+      <td><div class="td-device"><div class="td-avatar">📡</div><div class="td-name">${esc(r.device_id)}</div></div></td>
+      <td class="td-mono" style="color:${tempHigh?'var(--crit)':'var(--ink2)'}">${r.temperature}°C</td>
+      <td class="td-mono" style="color:${hrHigh||hrLow?'var(--crit)':'var(--ink2)'}">${r.heart_rate}bpm</td>
+      <td class="td-mono">${r.motion_steps}spm</td>
+      <td class="td-mono" style="color:${accelHigh?'var(--crit)':'var(--ink2)'}">${r.acceleration}g</td>
+      <td><div class="status-pill ${statusCls}"><div class="status-dot"></div>${statusTxt}</div></td>
+      <td class="td-mono" style="font-size:10px;color:var(--muted)">${r.timestamp?.slice(5,16)||''}</td>
+    </tr>`;
+
+  return `
+    <tr>
+      <td><div class="td-device"><div class="td-avatar">📡</div><div><div class="td-name">${esc(r.device_id)}</div></div></div></td>
+      <td class="td-mono" style="font-size:11px;color:var(--muted)">${r.timestamp?.slice(0,16)||''}</td>
+      <td class="td-mono" style="color:${tempHigh?'var(--crit)':'var(--ink2)'}">${r.temperature}°C</td>
+      <td class="td-mono" style="color:${hrHigh||hrLow?'var(--crit)':'var(--ink2)'}">${r.heart_rate}</td>
+      <td class="td-mono">${r.motion_steps}</td>
+      <td class="td-mono" style="color:${accelHigh?'var(--crit)':'var(--ink2)'}">${r.acceleration}g</td>
+      <td>${r.water_detected == 1 ? '💧' : '—'}</td>
+      <td>${r.bracelet_on == 1 ? '✓' : '✗'}</td>
+      <td>${isAnomaly ? `<div class="status-pill alert" style="font-size:10px">${r.anomaly_type.replace(/_/g,' ')}</div>` : '<span style="color:var(--muted);font-size:11px">—</span>'}</td>
+    </tr>`;
+}
+
+// ── Overview alerts ────────────────────────────────────────
+async function loadOverviewAlerts() {
+  try {
+    const r = await fetch('/api/alerts?resolved=0&limit=8');
+    const d = await r.json();
+    renderAlertFeed(d.alerts || [], 'overview-alerts', true);
+  } catch(e) { console.error('alerts', e); }
+}
+
+// ── Alerts view ────────────────────────────────────────────
+async function loadAlerts() {
+  const filter = document.getElementById('alert-filter').value;
+  let url = '/api/alerts?limit=100';
+  if (filter !== '') url += `&resolved=${filter}`;
+  try {
+    const r = await fetch(url);
+    const d = await r.json();
+    renderAlertFeed(d.alerts || [], 'alerts-feed', false);
+  } catch(e) { console.error('alerts', e); }
+}
+
+function renderAlertFeed(alerts, containerId, compact) {
+  const el = document.getElementById(containerId);
+  if (!alerts.length) { el.innerHTML = '<div class="empty-state">No alerts found ✓</div>'; return; }
+  el.innerHTML = alerts.map(a => {
+    const meta = ANOMALY_META[a.anomaly_type] || { icon:'⚠️', cls:'warn', label: a.anomaly_type };
+    return `
+      <div class="alert-item ${meta.cls}" id="alert-${a.id}">
+        <div class="alert-icon">${meta.icon}</div>
+        <div class="alert-content">
+          <div class="alert-title">${meta.label} — ${a.severity}</div>
+          <div class="alert-desc">${esc(a.device_id)} · ${esc(a.details || '')} · Confidence: ${Math.round((a.confidence||0)*100)}%</div>
+          ${!a.resolved ? `<button class="alert-resolve" onclick="resolveAlert(${a.id})">Mark resolved →</button>` : `<span style="font-size:10px;color:var(--safe)">✓ Resolved</span>`}
+        </div>
+        <div class="alert-time">${(a.timestamp||'').slice(5,16)}</div>
+      </div>`;
+  }).join('');
+}
+
+async function resolveAlert(id) {
+  await fetch(`/api/alerts/${id}`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({resolved:true}) });
+  const el = document.getElementById(`alert-${id}`);
+  if (el) el.remove();
+  showToast('Alert resolved', 'ok');
+  loadStats();
+}
+
+async function resolveAll() {
+  const r = await fetch('/api/alerts?resolved=0&limit=200');
+  const d = await r.json();
+  for (const a of (d.alerts||[])) {
+    await fetch(`/api/alerts/${a.id}`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({resolved:true}) });
+  }
+  loadAlerts();
+  loadStats();
+  showToast('All alerts resolved', 'ok');
+}
+
+// ── Readings view ──────────────────────────────────────────
+async function loadReadings() {
+  const anomalyOnly = document.getElementById('readings-filter').value;
+  const limit = document.getElementById('readings-limit').value;
+  let url = `/api/readings?limit=${limit}`;
+  if (anomalyOnly === '1') url += '&anomaly_only=1';
+  try {
+    const r = await fetch(url);
+    const d = await r.json();
+    const rows = d.readings || [];
+    const tbody = document.getElementById('readings-tbody');
+    if (!rows.length) { tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state">No readings found.</div></td></tr>'; return; }
+    tbody.innerHTML = rows.map(r => renderReadingRow(r, 9)).join('');
+  } catch(e) { console.error('readings', e); }
+}
+
+// ── Devices view ───────────────────────────────────────────
+async function loadDevices() {
+  try {
+    const r = await fetch('/api/devices');
+    const d = await r.json();
+    const devices = d.devices || [];
+    const tbody = document.getElementById('devices-tbody');
+    if (!devices.length) { tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state">No devices registered.</div></td></tr>'; return; }
+    tbody.innerHTML = devices.map(d => `
+      <tr>
+        <td><div class="td-device"><div class="td-avatar">📡</div><div class="td-name td-mono" style="font-size:12px">${esc(d.id)}</div></div></td>
+        <td><div style="font-weight:500">${esc(d.name)}</div><div style="font-size:11px;color:var(--muted)">${esc(d.owner||'')}</div></td>
+        <td class="td-mono">${d.last_temp ? d.last_temp+'°C' : '—'}</td>
+        <td class="td-mono">${d.last_hr ? d.last_hr+'bpm' : '—'}</td>
+        <td style="font-size:11px;color:var(--muted)">${d.last_seen?.slice(0,16)||'—'}</td>
+        <td class="td-mono">${Number(d.reading_count||0).toLocaleString()}</td>
+        <td>${Number(d.active_alerts||0) > 0 ? `<div class="status-pill alert">${d.active_alerts} open</div>` : '<div class="status-pill safe">None</div>'}</td>
+      </tr>`).join('');
+  } catch(e) { console.error('devices', e); }
+}
+
+// ── Seed ───────────────────────────────────────────────────
+async function seedData() {
+  const btn = document.getElementById('seed-btn');
+  btn.textContent = 'Seeding…';
+  btn.disabled = true;
+  try {
+    const r = await fetch('/api/seed', { method:'POST' });
+    const d = await r.json();
+    if (d.ok || d.message) {
+      showToast(d.message || `Seeded ${d.readings} readings + ${d.alerts} alerts`, 'ok');
+      loadAll();
+    } else {
+      showToast('Seed failed: ' + (d.error || 'Unknown error'), 'err');
+    }
+  } catch(e) {
+    showToast('Seed failed: ' + e.message, 'err');
+  }
+  btn.textContent = 'Seed CSV Data';
+  btn.disabled = false;
+}
+
+// ── Ingest scenarios ───────────────────────────────────────
+const SCENARIOS = {
+  normal:  { temp:36.8, hr:85,  motion:50,  accel:1.2, water:false, bracelet:true },
+  fever:   { temp:39.2, hr:105, motion:30,  accel:0.8, water:false, bracelet:true },
+  panic:   { temp:37.1, hr:155, motion:180, accel:6.2, water:false, bracelet:true },
+  water:   { temp:27.5, hr:120, motion:200, accel:4.5, water:true,  bracelet:true },
+  removal: { temp:25.0, hr:130, motion:100, accel:8.5, water:false, bracelet:false },
+};
+
+function setScenario(name) {
+  const s = SCENARIOS[name];
+  document.getElementById('i-temp').value   = s.temp;
+  document.getElementById('i-hr').value     = s.hr;
+  document.getElementById('i-motion').value = s.motion;
+  document.getElementById('i-accel').value  = s.accel;
+  document.getElementById('i-water').value  = s.water ? 'true' : 'false';
+  document.getElementById('i-bracelet').value = s.bracelet ? 'true' : 'false';
+}
+
+async function submitReading() {
+  const body = {
+    device_id:    document.getElementById('i-device').value.trim(),
+    temperature:  parseFloat(document.getElementById('i-temp').value),
+    heart_rate:   parseInt(document.getElementById('i-hr').value),
+    motion_steps: parseInt(document.getElementById('i-motion').value),
+    acceleration: parseFloat(document.getElementById('i-accel').value),
+    water_detected: document.getElementById('i-water').value === 'true',
+    bracelet_on:    document.getElementById('i-bracelet').value === 'true',
+  };
+  if (!body.device_id) { showToast('Device ID required', 'err'); return; }
+
+  try {
+    const r = await fetch('/api/ingest', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+    const d = await r.json();
+    const resultEl = document.getElementById('ingest-result');
+    resultEl.classList.remove('hidden','ok','err','anomaly');
+    if (d.anomaly_type) {
+      const meta = ANOMALY_META[d.anomaly_type] || { icon:'⚠️', label: d.anomaly_type };
+      resultEl.className = 'ingest-result anomaly';
+      resultEl.textContent = `${meta.icon} ANOMALY DETECTED: ${meta.label} — Alert created`;
+      showToast(`Alert: ${meta.label}`, 'err');
+    } else {
+      resultEl.className = 'ingest-result ok';
+      resultEl.textContent = '✓ Reading ingested — No anomaly detected';
+      showToast('Reading saved', 'ok');
+    }
+    loadStats();
+  } catch(e) {
+    const resultEl = document.getElementById('ingest-result');
+    resultEl.className = 'ingest-result err';
+    resultEl.textContent = 'Error: ' + e.message;
+  }
+}
+
+// ── Utils ──────────────────────────────────────────────────
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+let toastTimer;
+function showToast(msg, type='') {
+  clearTimeout(toastTimer);
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type}`;
+  toastTimer = setTimeout(() => t.classList.add('hidden'), 3500);
+}
+
+// Auto-refresh every 30s
+setInterval(loadAll, 30000);
+</script>
+</body>
+</html>

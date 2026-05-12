@@ -1,0 +1,16 @@
+{
+  "name": "lunavii",
+  "version": "1.0.0",
+  "description": "Real-time IoT child safety monitoring platform",
+  "scripts": {
+    "dev": "vercel dev",
+    "seed": "node scripts/seed.js"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.6.0",
+    "papaparse": "^5.4.1"
+  },
+  "devDependencies": {
+    "vercel": "^34.0.0"
+  }
+}
